@@ -70,6 +70,7 @@ enum series_t
 	MAG251RX       = 0x00080000,
 	MAG274QRX      = 0x00100000, // enable in master once feedback received
 	MD272QP        = 0x00200000, // enable in master once feedback received
+	MAG341CQP    = 0x00400000,
 	QUERYONLY      = 0x01000000,
 	UNKNOWN        = 0x02000000,
 
@@ -81,9 +82,9 @@ enum series_t
 	MPG     = MPG273CQR | MPG341CQR | MPG27CQ,
 
 	HAS_LED_SETTING = MAG321CURV | MAG321QR | MAG321CQR | MAG272CQR | MAG272QR | MAG271CQR
-		| MAG241CR | MAG271CR | MAG274GRP | MAG274GRP | MPG273CQR | MPG341CQR | MAG251RX | MAG274QRX,
+		| MAG241CR | MAG271CR | MAG274GRP | MAG274GRP | MPG273CQR | MPG341CQR | MAG251RX | MAG274QRX | MAG341CQP,
 
-	ALL     = MAG | PS341WU | MPG | QUERYONLY | MAG321QR | MPG27CQ | MAG251RX | MAG274QRX | MD272QP,
+	ALL     = MAG | PS341WU | MPG | QUERYONLY | MAG321QR | MPG27CQ | MAG251RX | MAG274QRX | MD272QP | MAG341CQP,
 };
 
 static series_t operator | (series_t a, series_t b)
@@ -151,6 +152,8 @@ static std::vector<identity_t> known_models =
 	{ MAG274QRX,         "00|", "V43", "MAG274QRX", LT_MYSTIC_OPTIX, true },
 	{ MD272QP,           "00\x85", "V51", "MD272QP", LT_NONE },                    // MAG274QRF-QD FW.011
 	{ MAG274QRFQD20,     "00\x9a", "V56", "MAG274QRF-QD (3CC2)", LT_MYSTIC_OPTIX }, // MAG274QRF-QD 2023 variant
+	// MAG 341CQP QD-OLED (vendor 0x1462, product 0x3fa4) - identified by p150=V69; p140 byte is non-ASCII/unknown
+	{ MAG341CQP,         "",      "V69", "MAG 341CQP", LT_STEEL },
 };
 
 enum encoding_t
@@ -660,7 +663,7 @@ static std::vector<setting_t *> settings(
 	new setting_t(UNKNOWN /*MAG321CURV*/,  "00280", "unknown280"),  // returns 000, read only, write fails and monitor needs off/on cycle
 
 	// FIXME: free_sync also on MPG27CQ
-	new setting_t(MAG321CQR | MAG272GRP | MAG271CQR | MAG241GRP | MAG274GRP | MPG341CQR | MPG273CQR | MPG27CQ | MAG321QR | MD272QP,
+	new setting_t(MAG321CQR | MAG272GRP | MAG271CQR | MAG241GRP | MAG274GRP | MPG341CQR | MPG273CQR | MPG27CQ | MAG321QR | MD272QP | MAG341CQP,
 		                                   "00280", "free_sync", {"off", "on"}),
 	new setting_t(MAG321CURV | MAG321CQR | MAG271CQR | MPG341CQR | MPG27CQ,
 		                                   "00290", "zero_latency", {"off", "on"}),  // returns 001
@@ -671,14 +674,15 @@ static std::vector<setting_t *> settings(
 	// FIXME: also on MPG27CQ
 	new setting_t(MAG321CURV | MAG321CQR | MAG271CQR | MPG27CQ,
 		                                   "002:0", "screen_size", {"19", "24", "4:3", "16:9"}),
-	new setting_t(PS341WU | MPG341CQR,     "002:0", "screen_size", {"auto", "4:3", "16:9", "21:9", "1:1"}),
+	new setting_t(PS341WU | MPG341CQR | MAG341CQP,
+		                                   "002:0", "screen_size", {"auto", "4:3", "16:9", "21:9", "1:1"}),
 	new setting_t(MAG321CURV | MAG272GRP | MAG274GRP | MPG341CQR | MPG273CQR | MAG321QR | MAG251RX | MAG274QRX,
 										   "002;0", "night_vision", {"off", "normal", "strong", "strongest", "ai"}),
 	new setting_t(MAG272GRP | MAG251RX,    "00300", "pro_mode", {"user", "reader", "cinema", "designer", "HDR"}),
 	new setting_t(MAG274QRFQD,             "00300", "pro_mode", {"user", "reader", "cinema", "office"}),
 	new setting_t(MAG274QRFQD16 | MAG274QRFQD20,          
 	                                       "00300", "pro_mode", {"user", "reader", "cinema", "office", "srgb", "adobe_rgb", "dci_p3"}),
-	new setting_t(MAG321CURV | MAG321CQR | MAG271CQR | MAG241GRP | MPG341CQR | MPG27CQ | MAG274R,
+	new setting_t(MAG321CURV | MAG321CQR | MAG271CQR | MAG241GRP | MPG341CQR | MPG27CQ | MAG274R | MAG341CQP,
 		                                   "00300", "pro_mode", {"user", "reader", "cinema", "designer"}),
 	new setting_t(PS341WU,                 "00300", "pro_mode", {"user", "adobe_rgb", "dci_p3", "srgb", "hdr", "cinema", "reader", "bw", "dicom", "eyecare", "cal1", "cal2", "cal3"}),
 	new setting_t(MPG273CQR | MAG321QR,    "00300", "pro_mode", {"user", "anti_blue", "movie", "office", "srgb", "eco"}),
@@ -691,14 +695,14 @@ static std::vector<setting_t *> settings(
 	new setting_t(ALL,                     "00400", "brightness", 0, 100),  // returns 048
 	new setting_t(ALL,                     "00410", "contrast", 0, 100),  // returns 050
 	new setting_t(ALL,                     "00420", "sharpness", 0, 5),  // returns 000
-	new setting_t(MAG | MPG | MAG321QR | MAG251RX | MAG274QRX | MD272QP,
+	new setting_t(MAG | MPG | MAG321QR | MAG251RX | MAG274QRX | MD272QP | MAG341CQP,
 		                                   "00430", "color_preset", {"cool", "normal", "warm", "custom"}),
 	new setting_t(PS341WU,                 "00430", "color_preset", {"5000K", "5500K", "6500K", "7500K", "9300K", "10000K", "custom"}),
-	new setting_t(MAG | MPG | MAG321QR | MAG251RX | MAG274QRX | MD272QP,
+	new setting_t(MAG | MPG | MAG321QR | MAG251RX | MAG274QRX | MD272QP | MAG341CQP,
 		                                   "00431", "color_red", 0, 100),
-	new setting_t(MAG | MPG | MAG321QR | MAG251RX | MAG274QRX | MD272QP,
+	new setting_t(MAG | MPG | MAG321QR | MAG251RX | MAG274QRX | MD272QP | MAG341CQP,
 		                                   "00432", "color_green", 0, 100),
-	new setting_t(MAG | MPG | MAG321QR | MAG251RX | MAG274QRX | MD272QP,
+	new setting_t(MAG | MPG | MAG321QR | MAG251RX | MAG274QRX | MD272QP | MAG341CQP,
 		                                   "00433", "color_blue", 0, 100),
 	new tripple_t(ALL,                     "00434", "color_rgb"),  // returns bbb  -> value = 'b' - '0' = 98-48=50
 
@@ -712,7 +716,7 @@ static std::vector<setting_t *> settings(
 	new tripple_t(PS341WU,                 "004;0", "saturation_rgb"),
 	new tripple_t(PS341WU,                 "004;1", "saturation_cmy"),
 	new setting_t(PS341WU,                 "004:0", "gamma", {"1.8", "2", "2.2", "2.4", "2.6"}),
-	new setting_t(MAG321CURV | MAG272GRP | MAG274GRP | PS341WU | MPG341CQR | MPG273CQR | MAG321QR| MAG251RX | MAG274QRX,
+	new setting_t(MAG321CURV | MAG272GRP | MAG274GRP | PS341WU | MPG341CQR | MPG273CQR | MAG321QR| MAG251RX | MAG274QRX | MAG341CQP,
 		                                   "00500", "input",  {"hdmi1", "hdmi2", "dp", "usbc"}),  // returns 002  -> 0=hdmi1, 1=hdmi2, 2=dp, 3=usbc
 	new setting_t(MD272QP,                 "00500", "input",  {"hdmi1", "dp", "usbc"}),
 	new setting_t(MAG321CQR| MAG271CQR | MAG241GRP | MPG27CQ,
@@ -721,22 +725,24 @@ static std::vector<setting_t *> settings(
 		                                   "00510", "auto_scan", {"off", "on"}),
 	new setting_t(MAG321CURV | MAG321CQR | MAG271CQR | MPG27CQ | MAG274QRX,
 		                                   "00600", "pip", {"off", "pip", "pbp"}),  // returns 000 0:off, 1:pip, 2:pbp
-	new setting_t(PS341WU | MPG341CQR,     "00600", "pip", {"off", "pip", "pbp_x2", "pbp_x3", "pbp_x4"}),  // returns 000 0:off, 1:pip, 2:pbp
+	new setting_t(PS341WU | MPG341CQR | MAG341CQP,
+		                                   "00600", "pip", {"off", "pip", "pbp_x2", "pbp_x3", "pbp_x4"}),  // returns 000 0:off, 1:pip, 2:pbp
 	new setting_t(MAG321CURV | MAG274QRX,  "00610", "pip_input", {"hdmi1", "hdmi2", "dp", "usbc"}),
 	new setting_t(MAG321CURV | MAG274QRX,  "00620", "pbp_input", {"hdmi1", "hdmi2", "dp", "usbc"}),
 	new setting_t(MAG271CQR | MAG321CQR | MPG27CQ,
 		                                   "00610", "pip_input", {"hdmi1", "hdmi2", "dp"}),
 	new setting_t(MAG271CQR | MAG321CQR | MPG27CQ,
 		                                   "00620", "pbp_input", {"hdmi1", "hdmi2", "dp"}),
-	new setting_t(PS341WU | MPG341CQR,     "00620", "pip_input", {"hdmi1", "hdmi2", "dp", "usbc"}),
-	new setting_t(PS341WU | MAG321CURV | MAG321CQR | MAG271CQR | MPG341CQR | MPG27CQ | MAG274QRX,
+	new setting_t(PS341WU | MPG341CQR | MAG341CQP,
+		                                   "00620", "pip_input", {"hdmi1", "hdmi2", "dp", "usbc"}),
+	new setting_t(PS341WU | MAG321CURV | MAG321CQR | MAG271CQR | MPG341CQR | MPG27CQ | MAG274QRX | MAG341CQP,
 		                                   "00630", "pip_size", {"small", "medium", "large"}),
-	new setting_t(PS341WU | MAG321CURV | MAG321CQR | MAG271CQR | MPG341CQR | MPG27CQ,
+	new setting_t(PS341WU | MAG321CURV | MAG321CQR | MAG271CQR | MPG341CQR | MPG27CQ | MAG341CQP,
 		                                   "00640", "pip_position", {"left_top", "right_top", "left_bottom", "right_bottom"}),
 	new setting_t(MAG274QRX,               "00640", "pip_position", {"left_top", "right_top", "left_bottom", "right_bottom", "custom"}),
-	new setting_t(PS341WU | MAG321CURV | MAG321CQR | MAG271CQR | MPG341CQR | MPG27CQ | MAG274QRX, WRITE,
+	new setting_t(PS341WU | MAG321CURV | MAG321CQR | MAG271CQR | MPG341CQR | MPG27CQ | MAG274QRX | MAG341CQP, WRITE,
 		                                   "00650", "toggle_display", {"-off", "on"}),  // returns 56006
-	new setting_t(MAG321CURV | MAG321CQR | MAG271CQR | MPG27CQ | MAG274QRX, WRITE,
+	new setting_t(MAG321CURV | MAG321CQR | MAG271CQR | MPG27CQ | MAG274QRX | MAG341CQP, WRITE,
 		                                   "00660", "toggle_sound", {"-off", "on"}),  // returns 56006, but used to toggle audio in app, no response packet - only works with "1"
 	new setting_t(PS341WU | MPG341CQR,     "00660", "pip_sound_source", {"hdmi1", "hdmi2", "dp", "usbc"}),  // returns 56006, but used to toggle audio in app, no response packet - only works with "1"
 	new setting_t(PS341WU | MPG341CQR,     "00670", "pbp_input1", {"hdmi1", "hdmi2", "dp", "usbc"}),
@@ -766,7 +772,7 @@ static std::vector<setting_t *> settings(
 	// new setting_t(ALL, WRITE,              "00840", "reset", {"-off", "on"}),  // returns 56006 - reset monitors
 
 	new setting_t(MAG,                     "00850", "sound_enable", {"off", "on"}),  // returns 001 - digital/anlog as on some screenshots?
-	new setting_t(PS341WU | MPG341CQR | MPG27CQ,
+	new setting_t(PS341WU | MPG341CQR | MPG27CQ | MAG341CQP,
 		                                   "00850", "audio_source", {"analog", "digital"}),  // returns 001 - digital/anlog as on some screenshots?
 	new setting_t(HAS_LED_SETTING,         "00860", "rgb_led", {"off", "on"}),
 
@@ -1350,8 +1356,10 @@ steel_groups =
 static int steel_main(std_logger_t &logger, int argc, char **argv)
 {
 	logger.set_level(DEBUG, true);
-	//steeldev_t steeldev(logger, 0x1462, 0x3fa4, "MSI Gaming Controller");
-	steeldev_t steeldev(logger, 0x1038, 0x1126, "SteelSeries MLC", "");
+	// Try SteelSeries vendor first, then fall back to MSI Gaming Controller
+	steeldev_t steeldev_ss(logger, 0x1038, 0x1126, "SteelSeries MLC", "");
+	steeldev_t steeldev_msi(logger, 0x1462, 0x3fa4, "MSI Gaming Controller", "");
+	steeldev_t &steeldev = steeldev_ss ? steeldev_ss : steeldev_msi;
 	//part of the code may as well work on keyboards with per key led.
 	// Examples are GE63, GE73 with usb ids 1038:1122
 
@@ -1701,9 +1709,16 @@ int main (int argc, char **argv)
 
 		if (!usb.get_setting(sp140, s140) && !usb.get_setting(sp150, s150))
 		{
+			// First: exact match on both p140 and p150
 			for (auto &m : known_models)
 				if (m.p140 == s140 && m.p150 == s150)
 					series = m;
+
+			// Second: if still unknown, try matching on p150 alone (p140 empty = wildcard)
+			if (series.series == UNKNOWN)
+				for (auto &m : known_models)
+					if (m.p140.empty() && !m.p150.empty() && m.p150 == s150)
+						series = m;
 
 			if (series.series == UNKNOWN)
 			{
